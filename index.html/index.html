@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlobalVertical Price System V3.0 (Smart Import)</title>
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #003366; /* Navy Blue */
+            --secondary-color: #f4f4f4;
+            --border-color: #cccccc;
+            --highlight-color: #d9534f;
+            --success-color: #28a745;
+            --info-color: #17a2b8;
+        }
+
+        body {
+            font-family: 'Times New Roman', Times, serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f9f9f9;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            box-shadow: 0 0 15px rgba(0,0,0,0.1);
+            border-top: 5px solid var(--primary-color);
+        }
+
+        h1, h2, h3, h4 { text-align: center; color: var(--primary-color); }
+        h1 { margin-bottom: 5px; }
+        .subtitle { text-align: center; color: #666; margin-bottom: 30px; font-style: italic; }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        .tab-btn {
+            padding: 15px 30px;
+            background: #e0e0e0;
+            border: none;
+            cursor: pointer;
+            font-family: 'Times New Roman', serif;
+            font-size: 18px;
+            font-weight: bold;
+            margin-right: 5px;
+            border-radius: 5px 5px 0 0;
+            transition: background 0.3s;
+        }
+
+        .tab-btn.active { background: var(--primary-color); color: white; }
+        .tab-content { display: none; padding: 20px; border: 1px solid #ddd; background: #fff; }
+        .tab-content.active { display: block; }
+
+        /* Forms */
+        .form-section {
+            margin-bottom: 20px;
+            padding: 20px;
+            background-color: #f0f4f8;
+            border: 1px solid #d1d9e6;
+            border-radius: 5px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            justify-content: center;
+            align-items: flex-end;
+            margin-bottom: 15px;
+        }
+
+        .input-wrapper { display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 5px; font-size: 14px; }
+        input, select {
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            font-family: 'Times New Roman', serif;
+            font-size: 16px;
+            width: 200px;
+        }
+
+        /* Buttons */
+        button.action-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            font-size: 16px;
+            cursor: pointer;
+            font-family: 'Times New Roman', serif;
+            transition: background 0.2s;
+        }
+        button.action-btn:hover { background-color: #002244; }
+
+        button.secondary-btn {
+            background-color: var(--success-color); 
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            cursor: pointer;
+            font-family: 'Times New Roman', serif;
+            margin-left: 5px;
+            font-size: 14px;
+        }
+
+        button.restore-btn {
+            background-color: var(--info-color);
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            cursor: pointer;
+            font-size: 12px;
+            border-radius: 3px;
+        }
+
+        /* File Upload Zone */
+        .upload-zone {
+            border: 2px dashed var(--primary-color);
+            padding: 20px;
+            text-align: center;
+            background-color: #eef2f7;
+            margin-bottom: 20px;
+            border-radius: 5px;
+        }
+        .upload-zone input { width: auto; border: none; }
+
+        /* Tables */
+        .packing-table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        .packing-table th, .packing-table td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        .packing-table th { background-color: #e9ecef; }
+
+        table.quote-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 15px; }
+        table.quote-table th, table.quote-table td { border: 1px solid #000; padding: 10px; text-align: center; vertical-align: middle; }
+        table.quote-table th { background-color: var(--primary-color); color: white; }
+
+        /* History Table */
+        .history-section { margin-top: 50px; border-top: 2px dashed #ccc; padding-top: 20px; }
+        table.history-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        table.history-table th { background-color: #6c757d; color: white; border: 1px solid #333; padding: 8px; }
+        table.history-table td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+
+        /* Utility */
+        .text-center { text-align: center; }
+        .divider { border-top: 2px solid #ccc; margin: 30px 0; }
+        .status-msg { color: var(--success-color); font-weight: bold; margin-top: 10px; }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>GlobalVertical USA Express DDP Price System V3.0</h1>
+    <div class="subtitle">Features: Excel Auto-Import, Restore History, Backup Support<br>功能：Excel智能识别导入，历史记录恢复修改，全数据备份</div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('quick')">Interface 1: Quick Estimate<br><span style="font-size:14px">快速估价 (按总量)</span></button>
+        <button class="tab-btn" onclick="switchTab('detailed')">Interface 2: Detailed Smart Quote<br><span style="font-size:14px">精准智能报价 (支持Excel导入)</span></button>
+    </div>
+
+    <div id="quick" class="tab-content active">
+        <h3>Quick Estimation (Based on Total Weight/Volume)</h3>
+        <div class="form-section">
+            <div class="input-group">
+                <div class="input-wrapper">
+                    <label>Zip Code (邮编)</label>
+                    <input type="number" id="q_zip" placeholder="e.g. 90001">
+                </div>
+                <div class="input-wrapper">
+                    <label>Total Actual Weight (KG)</label>
+                    <input type="number" id="q_weight" placeholder="KG">
+                </div>
+                <div class="input-wrapper">
+                    <label>Total Volume (CBM/m³)</label>
+                    <input type="number" id="q_volume" step="0.01" placeholder="m³">
+                </div>
+                <div class="input-wrapper">
+                    <label>Product Type (产品类型)</label>
+                    <select id="q_type">
+                        <option value="general">General Cargo (普货)</option>
+                        <option value="textile">Textile/Shoes/Bags (纺织/鞋/包)</option>
+                        <option value="battery">Battery Goods (带电产品)</option>
+                    </select>
+                </div>
+                <div class="input-wrapper">
+                    <label>Address Type (地址类型)</label>
+                    <select id="q_address">
+                        <option value="commercial">Commercial (商业地址)</option>
+                        <option value="residential">Residential (私人地址)</option>
+                        <option value="remote">Remote Area (偏远地区)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="text-center">
+                <button class="action-btn" onclick="calculateQuick()">Calculate & Save (计算并保存)</button>
+            </div>
+        </div>
+        <div id="quick_result" class="results-container"></div>
+    </div>
+
+    <div id="detailed" class="tab-content">
+        <h3>Detailed Packing List & File Import</h3>
+        
+        <div class="upload-zone">
+            <h4>📁 Import Packing List (Excel/CSV)</h4>
+            <p style="font-size:13px; color:#666; margin-bottom:10px;">
+                Upload your packing list to automatically fill the table below.<br>
+                Supported formats: .xlsx, .xls, .csv. (PDF not supported for auto-calc).<br>
+                <span style="color:var(--highlight-color)">System will attempt to identify Length, Width, Height, Weight, and Qty columns.</span>
+            </p>
+            <input type="file" id="fileUpload" accept=".xlsx, .xls, .csv" onchange="handleFileUpload(this)">
+            <div id="uploadStatus" class="status-msg"></div>
+        </div>
+
+        <div class="form-section">
+            <div class="input-group">
+                <div class="input-wrapper">
+                    <label>Zip Code (邮编)</label>
+                    <input type="number" id="d_zip" placeholder="e.g. 90001">
+                </div>
+                <div class="input-wrapper">
+                    <label>Product Type (产品类型)</label>
+                    <select id="d_type">
+                        <option value="general">General Cargo (普货)</option>
+                        <option value="textile">Textile/Shoes/Bags (纺织/鞋/包)</option>
+                        <option value="battery">Battery Goods (带电产品)</option>
+                    </select>
+                </div>
+                <div class="input-wrapper">
+                    <label>Address Type (地址类型)</label>
+                    <select id="d_address">
+                        <option value="commercial">Commercial (商业地址)</option>
+                        <option value="residential">Residential (私人地址)</option>
+                        <option value="remote">Remote Area (偏远地区)</option>
+                    </select>
+                </div>
+            </div>
+
+            <h4>Packing List Data (Auto-Filled or Manual)</h4>
+            <table class="packing-table" id="packingTable">
+                <thead>
+                    <tr>
+                        <th>Length (cm)</th>
+                        <th>Width (cm)</th>
+                        <th>Height (cm)</th>
+                        <th>Weight/Box (kg)</th>
+                        <th>Qty (Boxes)</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><input type="number" class="p-len" value="50"></td>
+                        <td><input type="number" class="p-wid" value="40"></td>
+                        <td><input type="number" class="p-hei" value="30"></td>
+                        <td><input type="number" class="p-wgt" value="10"></td>
+                        <td><input type="number" class="p-qty" value="10"></td>
+                        <td><button onclick="removeRow(this)">X</button></td>
+                    </tr>
+                </tbody>
+            </table>
+            <button class="secondary-btn" style="background-color: #6c757d;" onclick="addRow()">+ Add Row Manually</button>
+            <button class="secondary-btn" style="background-color: #d9534f;" onclick="clearTable()">Clear Table</button>
+            
+            <div class="text-center" style="margin-top:20px;">
+                <button class="action-btn" onclick="calculateDetailed()">Calculate Precise Price & Save (精准计算并保存)</button>
+            </div>
+        </div>
+
+        <div id="detailed_result" class="results-container"></div>
+    </div>
+
+    <div class="history-section">
+        <h3>Calculation History & Backup (查询历史与备份)</h3>
+        <p class="text-center" style="font-size:14px; color:#666;">
+            All calculations are saved here. Click "Restore/Edit" to reload data for modification.<br>
+            所有的计算都会自动备份。点击“Restore/Edit”可将数据恢复到输入框进行修改。
+        </p>
+        <div class="text-center">
+            <button class="secondary-btn" onclick="exportHistoryToExcel()">Export All History (导出历史)</button>
+            <button class="secondary-btn" style="background-color:#d9534f;" onclick="clearHistory()">Clear History (清空)</button>
+        </div>
+        <table class="history-table" id="historyTable">
+            <thead>
+                <tr>
+                    <th>Time (时间)</th>
+                    <th>Input Summary (输入摘要)</th>
+                    <th>Lowest Quote (最低价)</th>
+                    <th>Result (方案)</th>
+                    <th>Action (操作)</th>
+                </tr>
+            </thead>
+            <tbody id="historyBody">
+                </tbody>
+        </table>
+    </div>
+
+    <div class="divider"></div>
+    <div class="text-center">
+        <button class="secondary-btn" style="background-color:#003366;" onclick="exportRateSheet()">Download Rate Sheet Database (下载原始报价表)</button>
+    </div>
+
+</div>
+
+<script>
+    // --- DATABASE (UNCHANGED) ---
+    const SEA_RATES = [
+        { name: "Matson CLX Express (Priority)", transit: "11 days", 
+          zones: { "8-9": { "12-50": 2.30, "50-71": 2.20, "71-100": 1.96, "100+": 1.88 }, "4-7": { "12-50": 2.55, "50-71": 2.48, "71-100": 2.22, "100+": 2.15 }, "0-3": { "12-50": 2.72, "50-71": 2.65, "71-100": 2.38, "100+": 2.30 } } },
+        { name: "Matson CLX (Fast)", transit: "11 days", 
+          zones: { "8-9": { "12-50": 2.20, "50-71": 2.10, "71-100": 1.88, "100+": 1.78 }, "4-7": { "12-50": 2.46, "50-71": 2.38, "71-100": 2.15, "100+": 2.05 }, "0-3": { "12-50": 2.65, "50-71": 2.56, "71-100": 2.30, "100+": 2.20 } } },
+        { name: "Matson MAX", transit: "13 days", 
+          zones: { "8-9": { "12-50": 2.15, "50-71": 2.08, "71-100": 1.82, "100+": 1.75 }, "4-7": { "12-50": 2.42, "50-71": 2.35, "71-100": 2.10, "100+": 1.99 }, "0-3": { "12-50": 2.58, "50-71": 2.50, "71-100": 2.25, "100+": 2.16 } } },
+        { name: "ZIM/HeDe 18-Day", transit: "14 days", 
+          zones: { "8-9": { "12-50": 1.60, "50-71": 1.52, "71-100": 1.30, "100+": 1.18 }, "4-7": { "12-50": 1.85, "50-71": 1.78, "71-100": 1.52, "100+": 1.45 }, "0-3": { "12-50": 2.02, "50-71": 1.95, "71-100": 1.68, "100+": 1.60 } } },
+        { name: "ZIM/HeDe 20-Day", transit: "14 days", 
+          zones: { "8-9": { "12-50": 1.55, "50-71": 1.45, "71-100": 1.25, "100+": 1.15 }, "4-7": { "12-50": 1.78, "50-71": 1.70, "71-100": 1.45, "100+": 1.36 }, "0-3": { "12-50": 1.95, "50-71": 1.86, "71-100": 1.65, "100+": 1.55 } } },
+        { name: "Standard Ocean", transit: "22-26 days", 
+          zones: { "8-9": { "12-50": 1.50, "50-71": 1.42, "71-100": 1.15, "100+": 1.08 }, "4-7": { "12-50": 1.76, "50-71": 1.66, "71-100": 1.45, "100+": 1.35 }, "0-3": { "12-50": 1.92, "50-71": 1.85, "71-100": 1.58, "100+": 1.50 } } }
+    ];
+
+    const AIR_RATES = [
+        { name: "Mainland Express (Rate C)", transit: "3-5 days", type: "general", zones: { "7-9": { "12-21": 8.12, "21-71": 6.95, "71-100": 6.15, "100+": 5.85 }, "4-6": { "12-21": 8.30, "21-71": 7.15, "71-100": 6.25, "100+": 5.95 }, "0-3": { "12-21": 8.45, "21-71": 7.35, "71-100": 6.45, "100+": 6.05 } } },
+        { name: "Economy Mainland (Rate A2)", transit: "6-8 days", type: "general", zones: { "7-9": { "12-21": 6.85, "21-71": 6.08, "71-100": 5.75, "100+": 5.45 }, "4-6": { "12-21": 6.95, "21-71": 6.30, "71-100": 5.95, "100+": 5.65 }, "0-3": { "12-21": 7.05, "21-71": 6.45, "71-100": 6.15, "100+": 5.85 } } },
+        { name: "Battery Powered (Rate B)", transit: "6-8 days", type: "battery", zones: { "7-9": { "12-21": 8.80, "21-71": 7.65, "71-100": 6.65, "100+": 6.35 }, "4-6": { "12-21": 9.05, "21-71": 7.85, "71-100": 6.85, "100+": 6.45 }, "0-3": { "12-21": 9.15, "21-71": 8.05, "71-100": 7.05, "100+": 6.85 } } },
+        { name: "Cosmetics/Liquids (Rate D)", transit: "6-8 days", type: "general", zones: { "7-9": { "12-21": 7.85, "21-71": 7.25, "71-100": 6.85, "100+": 6.45 }, "4-6": { "12-21": 7.95, "21-71": 7.45, "71-100": 7.05, "100+": 6.65 }, "0-3": { "12-21": 8.15, "21-71": 7.60, "71-100": 7.35, "100+": 6.80 } } }
+    ];
+
+    let queryHistory = [];
+
+    // --- FILE PARSING LOGIC (NEW) ---
+    function handleFileUpload(input) {
+        const file = input.files[0];
+        const statusDiv = document.getElementById('uploadStatus');
+        
+        if (!file) return;
+
+        statusDiv.textContent = "Parsing file... (正在解析文件...)";
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, {type: 'array'});
+                const firstSheetName = workbook.SheetNames[0];
+                const worksheet = workbook.Sheets[firstSheetName];
+                const jsonData = XLSX.utils.sheet_to_json(worksheet, {header: 1}); // Array of arrays
+
+                if(jsonData.length < 2) throw new Error("Empty file");
+
+                // Header Recognition
+                const headers = jsonData[0].map(h => String(h).toLowerCase().trim());
+                
+                // Helper to find column index by keywords
+                const findCol = (keywords) => headers.findIndex(h => keywords.some(k => h.includes(k)));
+
+                const idxL = findCol(['length', 'len', 'long', 'l(cm)', 'l (cm)']);
+                const idxW = findCol(['width', 'wid', 'w(cm)', 'w (cm)']);
+                const idxH = findCol(['height', 'hei', 'h(cm)', 'h (cm)']);
+                const idxWgt = findCol(['weight', 'wgt', 'g.w', 'gross', 'kg']);
+                const idxQty = findCol(['qty', 'quantity', 'ctn', 'box', 'count', 'piece']);
+
+                if (idxWgt === -1 || idxQty === -1) {
+                    throw new Error("Could not find 'Weight' or 'Qty' columns. Please check your Excel headers.");
+                }
+
+                // Clear existing table
+                clearTable();
+                
+                // Populate Table
+                let rowsAdded = 0;
+                for (let i = 1; i < jsonData.length; i++) {
+                    const row = jsonData[i];
+                    if (!row || row.length === 0) continue;
+                    
+                    // Defaults
+                    let l = (idxL > -1) ? (parseFloat(row[idxL]) || 0) : 0;
+                    let w = (idxW > -1) ? (parseFloat(row[idxW]) || 0) : 0;
+                    let h = (idxH > -1) ? (parseFloat(row[idxH]) || 0) : 0;
+                    let wgt = (parseFloat(row[idxWgt]) || 0);
+                    let qty = (parseFloat(row[idxQty]) || 0);
+
+                    if (qty > 0 && wgt > 0) {
+                        addTableRow(l, w, h, wgt, qty);
+                        rowsAdded++;
+                    }
+                }
+
+                statusDiv.textContent = `Success! Imported ${rowsAdded} rows. (成功导入 ${rowsAdded} 行数据)`;
+            } catch (err) {
+                console.error(err);
+                statusDiv.textContent = "Error: " + err.message;
+                statusDiv.style.color = "red";
+            }
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function addTableRow(l, w, h, wgt, qty) {
+        const table = document.getElementById('packingTable').getElementsByTagName('tbody')[0];
+        const newRow = table.insertRow();
+        newRow.innerHTML = `
+            <td><input type="number" class="p-len" value="${l}"></td>
+            <td><input type="number" class="p-wid" value="${w}"></td>
+            <td><input type="number" class="p-hei" value="${h}"></td>
+            <td><input type="number" class="p-wgt" value="${wgt}"></td>
+            <td><input type="number" class="p-qty" value="${qty}"></td>
+            <td><button onclick="removeRow(this)">X</button></td>
+        `;
+    }
+
+    // --- STANDARD UI LOGIC ---
+
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(d => d.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        event.target.closest('button').classList.add('active');
+    }
+
+    function addRow() { addTableRow(0,0,0,0,0); }
+    function removeRow(btn) { btn.parentNode.parentNode.remove(); }
+    function clearTable() { document.querySelector('#packingTable tbody').innerHTML = ''; }
+
+    // --- CORE CALCULATION ---
+
+    function getChargeableWeight(actualKg, volCbm) {
+        const volKg = (volCbm * 1000000) / 6000;
+        return Math.max(actualKg, volKg);
+    }
+
+    function getZipZone(zip, mode) {
+        const firstDigit = parseInt(zip.toString().charAt(0));
+        if (isNaN(firstDigit)) return null;
+        if (mode === 'sea') {
+            if ([8, 9].includes(firstDigit)) return "8-9";
+            if ([4, 5, 6, 7].includes(firstDigit)) return "4-7";
+            if ([0, 1, 2, 3].includes(firstDigit)) return "0-3";
+        } else {
+            if ([7, 8, 9].includes(firstDigit)) return "7-9";
+            if ([4, 5, 6].includes(firstDigit)) return "4-6";
+            if ([0, 1, 2, 3].includes(firstDigit)) return "0-3";
+        }
+        return null;
+    }
+
+    function getRate(rateObj, zone, weight) {
+        if (!rateObj.zones[zone]) return null;
+        const brackets = rateObj.zones[zone];
+        if (weight >= 12 && weight <= 21 && brackets["12-21"]) return brackets["12-21"];
+        if (weight >= 12 && weight <= 50 && brackets["12-50"]) return brackets["12-50"];
+        if (weight > 21 && weight <= 71 && brackets["21-71"]) return brackets["21-71"];
+        if (weight > 50 && weight <= 71 && brackets["50-71"]) return brackets["50-71"];
+        if (weight > 71 && weight <= 100) return brackets["71-100"];
+        if (weight > 100) return brackets["100+"];
+        return null;
+    }
+
+    function calculateCommon(zip, actW, vol, type, address, isDetailed, detailData = null) {
+        if (!zip || !actW || !vol) { alert("Please fill in all fields"); return; }
+        
+        const chargeableW = getChargeableWeight(actW, vol);
+        const commSurcharge = (type === 'textile') ? 0.15 : 0;
+        const remoteSurcharge = (address === 'remote') ? 0.59 : 0;
+        const extraPerKg = commSurcharge + remoteSurcharge;
+        
+        const results = [];
+
+        // Sea
+        const seaZone = getZipZone(zip, 'sea');
+        if (seaZone && type !== 'battery') {
+             SEA_RATES.forEach(r => {
+                 let rate = getRate(r, seaZone, chargeableW);
+                 if (rate) {
+                     let commAdd = (address === 'commercial') ? 0.15 : 0;
+                     let unitPrice = rate + extraPerKg + commAdd;
+                     let baseTotal = unitPrice * chargeableW;
+                     
+                     // Specific Logic
+                     let fixed = 0;
+                     if (isDetailed && detailData) {
+                        if (address === 'residential') fixed += (3.68 * detailData.pkg);
+                        fixed += detailData.oversize + detailData.overweight;
+                     }
+
+                     results.push({
+                         mode: "Sea (海运)", channel: r.name, transit: r.transit,
+                         cw: chargeableW.toFixed(2), unit: unitPrice.toFixed(2),
+                         totalVal: baseTotal + fixed,
+                         total: (baseTotal + fixed).toFixed(2),
+                         notes: isDetailed ? `Fixed fees (Resi/Size): $${fixed.toFixed(2)}` : "Base Quote"
+                     });
+                 }
+             });
+        }
+
+        // Air
+        const airZone = getZipZone(zip, 'air');
+        if (airZone) {
+            AIR_RATES.forEach(r => {
+                if (type === 'battery' && r.type !== 'battery') return;
+                if (type !== 'battery' && r.name.includes("Battery")) return;
+                let rate = getRate(r, airZone, chargeableW);
+                if (rate) {
+                     let unitPrice = rate + extraPerKg;
+                     let baseTotal = unitPrice * chargeableW;
+                     let fixed = 0;
+                     if (address === 'commercial') fixed += 0.15;
+                     if (address === 'residential') fixed += 3.68;
+                     if (address === 'remote') fixed += 4.41; 
+                     
+                     let warning = (isDetailed && detailData && detailData.hasOversize) ? " (Oversize Warn)" : "";
+                     results.push({
+                         mode: "Air (空运)", channel: r.name, transit: r.transit,
+                         cw: chargeableW.toFixed(2), unit: unitPrice.toFixed(2),
+                         totalVal: baseTotal + fixed,
+                         total: (baseTotal + fixed).toFixed(2),
+                         notes: `Fixed Fees: $${fixed.toFixed(2)}` + warning
+                     });
+                }
+            });
+        }
+        
+        results.sort((a, b) => a.totalVal - b.totalVal);
+        return results;
+    }
+
+    function calculateQuick() {
+        const inputs = {
+            zip: document.getElementById('q_zip').value,
+            w: parseFloat(document.getElementById('q_weight').value),
+            v: parseFloat(document.getElementById('q_volume').value),
+            type: document.getElementById('q_type').value,
+            addr: document.getElementById('q_address').value
+        };
+        
+        const results = calculateCommon(inputs.zip, inputs.w, inputs.v, inputs.type, inputs.addr, false);
+        renderResults(results, 'quick_result');
+        addToHistory('quick', inputs, results);
+    }
+
+    function calculateDetailed() {
+        // Gather Table Data
+        let totalW = 0, totalV = 0, totalPkg = 0, oversizeFee = 0, overweightFee = 0;
+        let hasOversize = false;
+        let tableData = [];
+
+        document.querySelectorAll('#packingTable tbody tr').forEach(row => {
+            const l = parseFloat(row.querySelector('.p-len').value) || 0;
+            const w = parseFloat(row.querySelector('.p-wid').value) || 0;
+            const h = parseFloat(row.querySelector('.p-hei').value) || 0;
+            const wgt = parseFloat(row.querySelector('.p-wgt').value) || 0;
+            const qty = parseFloat(row.querySelector('.p-qty').value) || 0;
+
+            if (qty > 0) {
+                totalW += wgt * qty;
+                totalV += (l * w * h * qty) / 1000000;
+                totalPkg += qty;
+                
+                // Oversize Logic
+                let dims = [l, w, h].sort((a,b)=>b-a);
+                let girth = dims[0] + (2*dims[1]) + (2*dims[2]);
+                let isBig = (dims[0] > 120 || dims[1] >= 72 || (girth > 260 && girth <= 300));
+                if (isBig) { oversizeFee += 29.41 * qty; hasOversize = true; }
+                if (wgt > 22.5 && wgt <= 30) { overweightFee += 33.82 * qty; }
+
+                tableData.push({l,w,h,wgt,qty});
+            }
+        });
+
+        const inputs = {
+            zip: document.getElementById('d_zip').value,
+            type: document.getElementById('d_type').value,
+            addr: document.getElementById('d_address').value,
+            rows: tableData // Save rows for restore
+        };
+
+        const detailData = { pkg: totalPkg, oversize: oversizeFee, overweight: overweightFee, hasOversize: hasOversize };
+        
+        // Handle case where volume is 0 (e.g. excel import without dimensions)
+        // If Vol is 0 but weight exists, show warning or assume something? 
+        // For now, we calculate with what we have.
+        
+        const results = calculateCommon(inputs.zip, totalW, totalV, inputs.type, inputs.addr, true, detailData);
+        
+        renderResults(results, 'detailed_result');
+        addToHistory('detailed', inputs, results);
+    }
+
+    function renderResults(data, containerId) {
+        const div = document.getElementById(containerId);
+        if (data.length === 0) { div.innerHTML = "<p class='text-center' style='color:red'>No rates found.</p>"; return; }
+        
+        let html = `
+            <div class="text-center" style="margin-bottom:10px;">
+                <button class="secondary-btn" onclick="exportToExcel('table_${containerId}', 'Quote')">Export Results</button>
+            </div>
+            <table class="quote-table" id="table_${containerId}">
+                <thead><tr><th>Mode</th><th>Channel</th><th>Transit</th><th>CW (KG)</th><th>Unit ($/KG)</th><th>Total ($)</th><th>Notes</th></tr></thead>
+                <tbody>`;
+        
+        data.forEach((item, idx) => {
+            let style = idx === 0 ? "background-color: #e8f5e9; font-weight:bold;" : "";
+            html += `<tr style="${style}"><td>${item.mode}</td><td>${item.channel} ${idx === 0 ? ' (BEST)' : ''}</td><td>${item.transit}</td><td>${item.cw}</td><td>${item.unit}</td><td style="color:var(--primary-color)">$${item.total}</td><td style="font-size:12px">${item.notes}</td></tr>`;
+        });
+        html += "</tbody></table>";
+        div.innerHTML = html;
+    }
+
+    // --- HISTORY & BACKUP SYSTEM ---
+
+    function addToHistory(mode, inputs, results) {
+        if(results.length === 0) return;
+        
+        const record = {
+            id: Date.now(),
+            time: new Date().toLocaleString(),
+            mode: mode,
+            inputs: inputs,
+            results: results,
+            lowest: results[0].total,
+            count: results.length
+        };
+        queryHistory.push(record);
+        renderHistory();
+    }
+
+    function renderHistory() {
+        const tbody = document.getElementById('historyBody');
+        let html = "";
+        [...queryHistory].reverse().forEach(item => {
+            let summary = "";
+            if(item.mode === 'quick') summary = `Quick: ${item.inputs.w}kg to ZIP ${item.inputs.zip}`;
+            else summary = `Detailed: ${item.inputs.rows.length} Box Types to ZIP ${item.inputs.zip}`;
+
+            html += `
+                <tr>
+                    <td>${item.time}</td>
+                    <td>${summary}</td>
+                    <td style="color:green; font-weight:bold;">$${item.lowest}</td>
+                    <td>${item.count} Options</td>
+                    <td><button class="restore-btn" onclick="restoreHistory(${item.id})">Restore/Edit</button></td>
+                </tr>
+            `;
+        });
+        tbody.innerHTML = html;
+    }
+
+    function restoreHistory(id) {
+        const record = queryHistory.find(r => r.id === id);
+        if(!record) return;
+
+        if (record.mode === 'quick') {
+            switchTab('quick');
+            document.getElementById('q_zip').value = record.inputs.zip;
+            document.getElementById('q_weight').value = record.inputs.w;
+            document.getElementById('q_volume').value = record.inputs.v;
+            document.getElementById('q_type').value = record.inputs.type;
+            document.getElementById('q_address').value = record.inputs.addr;
+            alert("Data Restored to Quick Estimate Interface.");
+        } else {
+            switchTab('detailed');
+            document.getElementById('d_zip').value = record.inputs.zip;
+            document.getElementById('d_type').value = record.inputs.type;
+            document.getElementById('d_address').value = record.inputs.addr;
+            
+            // Restore Table
+            clearTable();
+            record.inputs.rows.forEach(r => addTableRow(r.l, r.w, r.h, r.wgt, r.qty));
+            alert("Data Restored to Detailed Packing Interface.");
+        }
+    }
+
+    function clearHistory() { queryHistory = []; renderHistory(); }
+
+    // --- EXPORT ---
+    function exportToExcel(tid, name) {
+        let elt = document.getElementById(tid);
+        let wb = XLSX.utils.table_to_book(elt, {sheet:"Sheet1"});
+        XLSX.writeFile(wb, name + ".xlsx");
+    }
+
+    function exportHistoryToExcel() {
+        if(queryHistory.length === 0) return;
+        const flatData = [];
+        queryHistory.forEach(r => {
+            r.results.forEach(res => {
+                flatData.push({
+                    Time: r.time,
+                    Mode: r.mode,
+                    Zip: r.inputs.zip,
+                    Channel: res.channel,
+                    Total: res.total,
+                    Unit: res.unit
+                });
+            });
+        });
+        const ws = XLSX.utils.json_to_sheet(flatData);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "History");
+        XLSX.writeFile(wb, "Full_History.xlsx");
+    }
+
+    function exportRateSheet() {
+        // Simplified Rate Sheet Export
+        alert("Downloading Database Backup...");
+        const data = [];
+        SEA_RATES.forEach(r => data.push({Mode:"Sea", Name:r.name, Transit:r.transit}));
+        AIR_RATES.forEach(r => data.push({Mode:"Air", Name:r.name, Transit:r.transit}));
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "Rates");
+        XLSX.writeFile(wb, "Rate_Database.xlsx");
+    }
+
+</script>
+
+</body>
+</html>
